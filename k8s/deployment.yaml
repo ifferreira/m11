@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: php-apache-app
+  namespace: php-hpa-demo
+  labels:
+    app: php-apache-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: php-apache-app
+  template:
+    metadata:
+      labels:
+        app: php-apache-app
+    spec:
+      containers:
+      - name: php-apache
+        image: php-hpa-demo:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 80
+          name: http
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        livenessProbe:
+          httpGet:
+            path: /health.php
+            port: 80
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health.php
+            port: 80
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        env:
+        - name: PHP_INI_SCAN_DIR
+          value: "/usr/local/etc/php/conf.d:/usr/local/etc/php/conf.d/custom"

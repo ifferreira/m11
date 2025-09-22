@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  php-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:80"
+    environment:
+      - PHP_INI_SCAN_DIR=/usr/local/etc/php/conf.d:/usr/local/etc/php/conf.d/custom
+    volumes:
+      - ./app:/var/www/html:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health.php"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - php-hpa-network
+
+  load-tester:
+    image: alpine/curl:latest
+    depends_on:
+      - php-app
+    networks:
+      - php-hpa-network
+    command: >
+      sh -c "
+        echo 'Testador de carga pronto. Use docker-compose exec load-tester curl comandos';
+        tail -f /dev/null
+      "
+    profiles:
+      - testing
+
+networks:
+  php-hpa-network:
+    driver: bridge
